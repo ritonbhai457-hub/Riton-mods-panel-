@@ -1,0 +1,1426 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADMIN PANEL — Reseller Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#07080c',
+            panel: '#0c0e14',
+            card: '#11141d',
+            neonCyan: '#00f0ff',
+            neonViolet: '#7c5cff',
+            neonPink: '#e855d8',
+          },
+          boxShadow: {
+            cyanGlow: '0 0 18px rgba(0, 240, 255, 0.35)',
+            violetGlow: '0 0 24px rgba(124, 92, 255, 0.45)',
+            pinkGlow: '0 0 20px rgba(232, 85, 216, 0.42)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom subtle scrollbar matching screenshot violet-blue rail */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(12, 14, 20, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #7c5cff, #5a67f2);
+      border-radius: 9999px;
+    }
+
+    .neon-title {
+      text-shadow: 0 0 14px rgba(0, 240, 255, 0.55), 0 0 32px rgba(0, 240, 255, 0.25);
+    }
+
+    .active-nav-gradient {
+      background: linear-gradient(90deg, rgba(64, 156, 255, 0.92) 0%, rgba(124, 92, 255, 0.92) 62%, rgba(154, 114, 255, 0.85) 100%);
+      box-shadow: 0 0 24px rgba(108, 108, 255, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .buy-btn-glow {
+      background: linear-gradient(135deg, #ec5ad9 0%, #c644c2 100%);
+      box-shadow: 0 0 18px rgba(236, 90, 217, 0.42);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .buy-btn-glow:hover {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 0 26px rgba(236, 90, 217, 0.68);
+      filter: brightness(1.06);
+    }
+    .buy-btn-glow:active {
+      transform: scale(0.98);
+    }
+
+    .workspace-frame {
+      border: 1.5px solid rgba(110, 125, 255, 0.45);
+      box-shadow: inset 0 0 28px rgba(79, 70, 229, 0.12), 0 0 24px rgba(0, 240, 255, 0.08);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-anim {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#06070b] dark:text-slate-100 min-h-screen antialiased selection:bg-cyan-400/30 selection:text-cyan-200">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-24 right-4 sm:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Mobile Backdrop -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="min-h-screen flex w-full relative">
+
+    <!-- SIDEBAR DRAWER -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[300px] sm:w-[320px] shrink-0 bg-white dark:bg-[#07080c] border-r border-slate-200 dark:border-white/10 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+
+      <!-- Sidebar Brand Header -->
+      <div class="px-4 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+        <button onclick="navigateTo('buy-keys')" class="flex items-center gap-3 text-left group min-w-0">
+          <!-- Circular Emblem Logo with Cyan Brackets -->
+          <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 64 64" class="w-12 h-12">
+              <defs>
+                <linearGradient id="cyanRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#00f0ff" />
+                  <stop offset="100%" stop-color="#5b7cff" />
+                </linearGradient>
+              </defs>
+              <!-- Outer brackets -->
+              <path d="M12 6 H6 V58 H12" fill="none" stroke="#00f0ff" stroke-width="2.2" opacity="0.7" />
+              <path d="M52 6 H58 V58 H52" fill="none" stroke="#00f0ff" stroke-width="2.2" opacity="0.7" />
+              <!-- Ring -->
+              <circle cx="32" cy="32" r="22" fill="#090c14" stroke="url(#cyanRing)" stroke-width="2.5" />
+              <!-- Shield -->
+              <path d="M32 16 L42 20.5 V30.5 C42 38 37.5 43.5 32 46.5 C26.5 43.5 22 38 22 30.5 V20.5 Z" fill="#131929" stroke="#00f0ff" stroke-width="1.5" />
+              <text x="32" y="34" text-anchor="middle" fill="#00f0ff" font-size="8.5" font-weight="800">AP</text>
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="text-lg sm:text-xl font-black tracking-tight text-cyan-500 dark:text-[#00f0ff] neon-title uppercase truncate">
+              ADMIN PANEL
+            </div>
+            <div class="text-[10px] font-semibold tracking-widest text-slate-500 dark:text-slate-400 uppercase">
+              Reseller Suite v4.2
+            </div>
+          </div>
+        </button>
+
+        <button onclick="toggleSidebar(false)" aria-label="Close sidebar" class="lg:hidden p-2 rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation List -->
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-3 space-y-5 text-[15px] font-medium"></nav>
+
+      <!-- Sidebar Footer Balance Card -->
+      <div class="p-3 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-[#0b0d14]">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+          <span>Wallet Balance</span>
+          <span class="text-emerald-500 font-semibold">● Active</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span id="sidebarBalance" class="text-lg font-extrabold text-slate-900 dark:text-white">₹4,850.00</span>
+          <button onclick="navigateTo('deposit'); toggleSidebar(false);" class="px-2.5 py-1 rounded-md text-xs font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-400/30 hover:bg-cyan-500/25 transition">
+            + Add Fund
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-[#0a0c13]/90 backdrop-blur-md border-b border-slate-200 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" aria-label="Open menu" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-cyan-300 hover:border-cyan-400/50 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div class="truncate">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Buy Keys</h1>
+            <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">Select a product tier and purchase instant reseller keys</p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Theme Toggle + Emblem Badge -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <button id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle theme" class="p-2.5 rounded-full bg-slate-100 dark:bg-[#0d111b] border border-slate-300 dark:border-cyan-400/40 text-slate-700 dark:text-[#00f0ff] hover:shadow-cyanGlow transition">
+            <!-- Moon Icon (Dark) / Sun Icon (Light) -->
+            <svg id="moonIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+            <svg id="sunIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5" />
+              <path stroke-linecap="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+            </svg>
+          </button>
+
+          <button onclick="navigateTo('profile')" class="relative w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-cyan-400 via-sky-500 to-violet-500 shadow-cyanGlow hover:scale-105 transition">
+            <div class="w-full h-full rounded-full bg-[#090d16] flex items-center justify-center text-[9px] font-black text-cyan-300 tracking-tighter">
+              ADMIN
+            </div>
+            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-cyan-400 ring-2 ring-[#0a0c13]"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic View Container -->
+      <main class="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto">
+        <div id="workspaceContainer" class="workspace-frame rounded-2xl bg-white dark:bg-[#090b10] p-4 sm:p-6 min-h-[75vh] relative overflow-hidden">
+          <!-- Subtle watermark pattern like screenshot -->
+          <div class="pointer-events-none select-none absolute inset-0 opacity-[0.035] dark:opacity-[0.045] grid grid-cols-3 gap-8 place-items-center text-2xl font-black tracking-widest -rotate-12">
+            <span>ADMIN57</span><span>RITONBHAI</span><span>PANEL457</span>
+            <span>ADMIN57</span><span>RITONBHAI</span><span>PANEL457</span>
+            <span>ADMIN57</span><span>RITONBHAI</span><span>PANEL457</span>
+          </div>
+          <div id="viewContent" class="relative z-10"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Telegram Quick-Action Button -->
+  <button onclick="openTelegramModal()" aria-label="Telegram Support" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#24a1de] hover:bg-[#1e8ec5] text-white shadow-[0_8px_28px_rgba(36,161,222,0.55)] flex items-center justify-center hover:scale-105 active:scale-95 transition">
+    <svg class="w-7 h-7 -ml-0.5 mt-0.5" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l16.01-6.16c.73-.3 1.4.18 1.15 1.28l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+    </svg>
+  </button>
+
+  <!-- Order Modal -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0e111a] border border-violet-500/40 shadow-violetGlow p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Confirm Key Purchase</h3>
+        <button onclick="closeOrderModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-white/10">✕</button>
+      </div>
+      <div id="orderModalBody" class="space-y-3 text-sm"></div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button onclick="closeOrderModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 font-semibold hover:bg-white/5">Cancel</button>
+        <button id="confirmOrderBtn" class="px-5 py-2 rounded-xl buy-btn-glow text-white font-extrabold tracking-wide">Confirm & Generate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Telegram Support Modal -->
+  <div id="telegramModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0e111a] border border-cyan-400/40 shadow-cyanGlow p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-[#24a1de]/20 text-[#24a1de] flex items-center justify-center font-bold">✈</span>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Telegram Quick Support</h3>
+            <p class="text-xs text-slate-400">@AdminPanelSupportBot</p>
+          </div>
+        </div>
+        <button onclick="closeTelegramModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-white/10">✕</button>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-300">Need instant UPI verification, custom reseller limits, or bot token help? Send a quick message below.</p>
+      <textarea id="tgQuickMsg" rows="3" placeholder="Type your message..." class="w-full rounded-xl bg-slate-100 dark:bg-[#080a10] border border-slate-300 dark:border-white/10 p-3 text-sm focus:outline-none focus:border-cyan-400"></textarea>
+      <button onclick="sendTelegramQuickMsg()" class="w-full py-2.5 rounded-xl bg-[#24a1de] hover:bg-[#1d8ec4] text-white font-bold transition">Send to Telegram</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & LOCAL STORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'admin_panel_reseller_state_v1';
+
+    const DEFAULT_STATE = {
+      theme: 'dark',
+      activeRoute: 'buy-keys',
+      balance: 4850.00,
+      unreadBroadcasts: 1,
+      referralCode: 'ADMIN57REF',
+      selectedDuration: '30d',
+      profile: {
+        name: 'Riton Admin',
+        email: 'admin@panel.io',
+        telegram: '@riton_admin',
+        apiKey: 'ap_live_98f7a6c5d4e3b2a10987654321fedcba',
+      },
+      products: [
+        { id: 'p1', name: 'VIP Droid Core Key', tag: 'Popular', prices: { '1d': 120, '7d': 450, '30d': 950 } },
+        { id: 'p2', name: 'Bypass Shield Pro', tag: 'Low Ban', prices: { '1d': 180, '7d': 650, '30d': 1400 } },
+        { id: 'p3', name: 'AimLock Panel X', tag: 'Reseller', prices: { '1d': 150, '7d': 520, '30d': 1150 } },
+        { id: 'p4', name: 'Cloud Loader Multi', tag: 'New', prices: { '1d': 220, '7d': 790, '30d': 1690 } },
+        { id: 'p5', name: 'HWID Spoofer Lite', tag: 'Instant', prices: { '1d': 90, '7d': 340, '30d': 780 } },
+        { id: 'p6', name: 'Rootless Injector Max', tag: 'Top', prices: { '1d': 200, '7d': 710, '30d': 1550 } },
+      ],
+      keys: [
+        { id: 'K-9012', product: 'VIP Droid Core Key', duration: '30d', device: '8F2A-99C1', status: 'Active', created: '2026-12-22' },
+        { id: 'K-9013', product: 'Bypass Shield Pro', duration: '7d', device: 'UNBOUND', status: 'Active', created: '2026-12-26' },
+        { id: 'K-9014', product: 'AimLock Panel X', duration: '1d', device: '3D11-77B0', status: 'Expired', created: '2026-12-28' },
+      ],
+      resellers: [
+        { id: 'R-101', username: 'sub_reseller_01', credits: 1200, keysSold: 34, status: 'Active' },
+        { id: 'R-102', username: 'bengal_keys', credits: 640, keysSold: 19, status: 'Active' },
+        { id: 'R-103', username: 'fast_loader', credits: 0, keysSold: 8, status: 'Suspended' },
+      ],
+      bots: [
+        { id: 'B-01', name: '@VipKeyStoreBot', tokenMasked: '7129***:AAGx...91a', status: 'Online', lastReset: '2026-12-18' },
+        { id: 'B-02', name: '@AutoUPIVerifyBot', tokenMasked: '6841***:AAH2...44c', status: 'Online', lastReset: '2026-12-24' },
+      ],
+      deposits: [
+        { id: 'DEP-441', method: 'UPI Instant', amount: 2500, status: 'Completed', date: '2026-12-25' },
+        { id: 'DEP-442', method: 'USDT (TRC20)', amount: 3000, status: 'Completed', date: '2026-12-28' },
+      ],
+      history: [
+        { id: 'TX-701', type: 'Deposit', detail: 'UPI Instant Top-up', amount: '+₹2,500', date: '2026-12-25' },
+        { id: 'TX-702', type: 'Key Purchase', detail: 'VIP Droid Core Key (30d)', amount: '-₹950', date: '2026-12-27' },
+        { id: 'TX-703', type: 'Referral', detail: 'Commission from sub_reseller_01', amount: '+₹150', date: '2026-12-29' },
+      ],
+      tickets: [
+        { id: 'TKT-301', subject: 'UPI UTR #638291402 pending', status: 'Open', updated: '2h ago' },
+      ],
+      builds: [
+        {
+          id: 'BLD-101',
+          name: 'VIP_Droid_Core_v4.2.apk',
+          version: 'v4.2',
+          channel: 'Stable',
+          size: '28.4 MB',
+          uploadedAt: '2026-12-28',
+          downloads: 142,
+          notes: 'Updated anti-detection hook & key validator.',
+        },
+        {
+          id: 'BLD-102',
+          name: 'Bypass_Shield_Pro_Beta.apk',
+          version: 'v4.3-beta',
+          channel: 'Beta',
+          size: '31.1 MB',
+          uploadedAt: '2026-12-30',
+          downloads: 39,
+          notes: 'Experimental HWID bypass for Android 14/15.',
+        },
+      ],
+      broadcasts: [
+        {
+          id: 'BC-1',
+          title: 'v4.2 Reseller Builder & Instant UPI Live',
+          body: 'Telegram Bot Builder and Website Builder are now unlocked for all verified resellers. Zero commission on deposits above ₹2,000.',
+          date: 'Dec 30, 2026',
+          unread: true,
+        },
+      ],
+      builderConfig: {
+        botName: 'ResellerKeyBot',
+        currency: 'INR (₹)',
+        welcomeMsg: 'Welcome! Choose a key package below to buy instantly.',
+        siteTitle: 'NeonKeys Store',
+        accentColor: '#7c5cff',
+      },
+    };
+
+    let state = loadState();
+    let pendingOrder = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION SCHEMA
+    // =========================================================================
+    const NAV_GROUPS = [
+      {
+        title: null,
+        items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'home', subtitle: 'Overview of wallet balance, sales & quick actions' },
+        ],
+      },
+      {
+        title: 'MANAGEMENT',
+        items: [
+          { id: 'deposit', label: 'Deposit', icon: 'wallet', subtitle: 'Add funds via UPI, QR, or crypto wallet' },
+          { id: 'buy-keys', label: 'Buy Keys', icon: 'cart', subtitle: 'Select a product tier and purchase instant reseller keys' },
+          { id: 'my-resellers', label: 'My Resellers', icon: 'users', subtitle: 'Manage sub-resellers, credits & permissions' },
+          { id: 'my-keys', label: 'My Keys', icon: 'key', subtitle: 'View generated license keys and HWID bindings' },
+          { id: 'reset-keys', label: 'Reset Keys', icon: 'refresh', subtitle: 'Reset device HWID locks for active keys' },
+          { id: 'reset-bots', label: 'Reset Bots', icon: 'bot', subtitle: 'Rotate tokens or restart connected Telegram bots' },
+        { id: 'apk-uploads', label: 'APK & Builds', icon: 'upload', pill: 'NEW', subtitle: 'Upload, version & distribute panel APK files' },
+        { id: 'history', label: 'History', icon: 'clock', subtitle: 'Complete audit log of purchases, deposits & resets' },
+        ],
+      },
+      {
+        title: 'EARN & SUPPORT',
+        items: [
+          { id: 'support-ticket', label: 'Support Ticket', icon: 'headset', subtitle: 'Open or track priority reseller tickets' },
+          { id: 'refer-earn', label: 'Refer And Earn Money', icon: 'share', subtitle: 'Earn 10% lifetime commission on referrals' },
+          { id: 'broadcasts', label: 'Broadcasts', icon: 'megaphone', badge: 'unread', subtitle: 'Official announcements & maintenance notices' },
+        ],
+      },
+      {
+        title: 'QUICK LINKS',
+        items: [
+          { id: 'local-currency', label: 'HOW TO BUY IN LO...', fullLabel: 'How to Buy in Local Currency', icon: 'play', ageBadge: true, subtitle: 'Step-by-step guide for INR, BDT, PKR & USDT payments' },
+        ],
+      },
+      {
+        title: 'BUILDERS',
+        items: [
+          { id: 'bot-builder', label: 'Telegram Bot Buil...', fullLabel: 'Telegram Bot Builder', icon: 'bot', pill: 'NEW', subtitle: 'Configure & preview automated Telegram sales bots' },
+          { id: 'website-builder', label: 'Website Builder', icon: 'globe', pill: 'NEW', subtitle: 'Launch your own branded reseller storefront' },
+        ],
+      },
+      {
+        title: 'SETTINGS',
+        items: [
+          { id: 'profile', label: 'Profile & Password', icon: 'user', subtitle: 'Update account credentials & security settings' },
+          { id: 'api-docs', label: 'API & Documentation', icon: 'code', subtitle: 'Integrate key generation & verification endpoints' },
+          { id: 'logout', label: 'Logout', icon: 'logout', danger: true, subtitle: 'Lock session and clear active workspace view' },
+        ],
+      },
+    ];
+
+    function renderIcon(name, className = 'w-5 h-5') {
+      const icons = {
+        home: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />`,
+        wallet: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm13 5h5" />`,
+        cart: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4h2l2.4 10.5a1 1 0 001 .8h9.8a1 1 0 001-.7L21 8H7" /><circle cx="9.5" cy="19.5" r="1.5" fill="currentColor" /><circle cx="17.5" cy="19.5" r="1.5" fill="currentColor" />`,
+        users: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 19v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1m14-12a3 3 0 11-6 0 3 3 0 016 0zm5 12v-1a3 3 0 00-2.2-2.9M17 4.2a3 3 0 010 5.6" />`,
+        key: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 7a4 4 0 11-3.87 5L8 15.1V18H5.5v2H3v-4.5L9.1 9.4A4 4 0 0115 7z" />`,
+        refresh: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h5M20 20v-5h-5M6.5 15a7 7 0 0012.3 1.5M17.5 9A7 7 0 005.2 7.5" />`,
+        upload: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12" />`,
+        bot: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v3m-5 3h10a2 2 0 012 2v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6a2 2 0 012-2zm2 4h.01M15 13h.01M9 16h6" />`,
+        clock: `<circle cx="12" cy="12" r="9" stroke-width="1.8" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 7v5l3 2" />`,
+        headset: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 13v4a2 2 0 002 2h1v-6H6a2 2 0 00-2 2zm16 0v4a2 2 0 01-2 2h-1v-6h1a2 2 0 012 2zM4 13a8 8 0 0116 0" />`,
+        share: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />`,
+        megaphone: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.837c.41 0 .795-.17 1.06-.47l2.603-2.95A1 1 0 0114 3.25v17.5a1 1 0 01-1.5.86l-2.603-1.5a1.75 1.75 0 00-.87-.23H7a4 4 0 01-1.564-.457z" />`,
+        play: `<rect x="3" y="5" width="18" height="14" rx="3" stroke-width="1.8" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 9.5l5 2.5-5 2.5v-5z" />`,
+        globe: `<circle cx="12" cy="12" r="9" stroke-width="1.8" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12h18M12 3a14.5 14.5 0 010 18M12 3a14.5 14.5 0 000 18" />`,
+        user: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 21a8 8 0 10-16 0m12-11a4 4 0 11-8 0 4 4 0 018 0z" />`,
+        code: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 9l-4 3 4 3m8-6l4 3-4 3M14 5l-4 14" />`,
+        logout: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5m5 5H3" />`,
+      };
+      return `<svg class="${className}" fill="none" stroke="currentColor" viewBox="0 0 24 24">${icons[name] || ''}</svg>`;
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebarNav');
+      let html = '';
+
+      NAV_GROUPS.forEach((group, idx) => {
+        if (idx > 0) {
+          html += `<div class="border-t border-slate-200 dark:border-white/10 my-3"></div>`;
+        }
+        if (group.title) {
+          html += `<div class="px-3 mb-2 text-[11px] font-bold tracking-[0.14em] text-cyan-600 dark:text-[#00e5ff] uppercase">${group.title}</div>`;
+        }
+
+        group.items.forEach((item) => {
+          const isActive = state.activeRoute === item.id;
+          const activeClasses = isActive
+            ? 'active-nav-gradient text-white font-semibold'
+            : item.danger
+              ? 'text-rose-500 hover:bg-rose-500/10'
+              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5';
+
+          const badgeHtml = item.badge === 'unread' && state.unreadBroadcasts > 0
+            ? `<span class="ml-auto min-w-[26px] h-6 px-2 rounded-full bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center">${state.unreadBroadcasts}</span>`
+            : item.pill
+              ? `<span class="ml-auto px-2.5 py-0.5 rounded-full bg-[#00f0ff] text-[#05080f] text-[10px] font-black tracking-wide uppercase">${item.pill}</span>`
+              : '';
+
+          const ageHtml = item.ageBadge
+            ? `<span class="w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] font-black flex items-center justify-center shrink-0">18</span>`
+            : '';
+
+          html += `
+            <button onclick="navigateTo('${item.id}'); toggleSidebar(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition text-left ${activeClasses}">
+              <span class="${isActive ? 'text-white' : item.danger ? 'text-rose-500' : 'text-slate-500 dark:text-slate-200'} shrink-0">
+                ${renderIcon(item.icon)}
+              </span>
+              ${ageHtml}
+              <span class="truncate">${item.label}</span>
+              ${badgeHtml}
+            </button>
+          `;
+        });
+      });
+
+      nav.innerHTML = html;
+      document.getElementById('sidebarBalance').textContent = `₹${state.balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    }
+
+    function navigateTo(routeId) {
+      if (routeId === 'logout') {
+        showToast('Session locked. Switch to any tab to resume.', 'info');
+        return;
+      }
+      state.activeRoute = routeId;
+      if (routeId === 'broadcasts' && state.unreadBroadcasts > 0) {
+        state.unreadBroadcasts = 0;
+        state.broadcasts.forEach((b) => (b.unread = false));
+      }
+      saveState();
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    function toggleSidebar(forceOpen) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      const isOpen = typeof forceOpen === 'boolean' ? forceOpen : sidebar.classList.contains('-translate-x-full');
+
+      if (isOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (state.theme === 'dark') {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      showToast(`Switched to ${state.theme} mode`, 'info');
+    }
+
+    // =========================================================================
+    // TOAST & MODALS
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'border-emerald-400/50 bg-emerald-950/90 text-emerald-100',
+        error: 'border-rose-400/50 bg-rose-950/90 text-rose-100',
+        info: 'border-cyan-400/50 bg-slate-900/95 text-cyan-100',
+      };
+      const el = document.createElement('div');
+      el.className = `toast-anim pointer-events-auto rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl backdrop-blur ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function openOrderModal(productId) {
+      const product = state.products.find((p) => p.id === productId);
+      if (!product) return;
+      const duration = state.selectedDuration;
+      const price = product.prices[duration];
+      pendingOrder = { product, duration, price };
+
+      document.getElementById('orderModalBody').innerHTML = `
+        <div class="rounded-xl bg-slate-100 dark:bg-[#080a10] p-4 border border-white/10 space-y-2">
+          <div class="flex justify-between"><span class="text-slate-400">Product</span><span class="font-bold text-white">${product.name}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Validity</span><span class="font-bold text-cyan-400 uppercase">${duration}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Price</span><span class="font-extrabold text-pink-400">₹${price}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Wallet After</span><span class="font-bold ${state.balance >= price ? 'text-emerald-400' : 'text-rose-400'}">₹${(state.balance - price).toFixed(2)}</span></div>
+        </div>
+      `;
+
+      const modal = document.getElementById('orderModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOrderModal() {
+      pendingOrder = null;
+      const modal = document.getElementById('orderModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirmOrderBtn').addEventListener('click', () => {
+      if (!pendingOrder) return;
+      const { product, duration, price } = pendingOrder;
+      if (state.balance < price) {
+        showToast('Insufficient wallet balance! Please deposit first.', 'error');
+        closeOrderModal();
+        return;
+      }
+      state.balance -= price;
+      const code = `KEY-${Math.floor(1000 + Math.random() * 9000)}-${duration.toUpperCase()}`;
+      state.keys.unshift({
+        id: code,
+        product: product.name,
+        duration,
+        device: 'UNBOUND',
+        status: 'Active',
+        created: new Date().toISOString().slice(0, 10),
+      });
+      state.history.unshift({
+        id: `TX-${Math.floor(1000 + Math.random() * 9000)}`,
+        type: 'Key Purchase',
+        detail: `${product.name} (${duration})`,
+        amount: `-₹${price}`,
+        date: new Date().toISOString().slice(0, 10),
+      });
+      saveState();
+      closeOrderModal();
+      renderSidebar();
+      renderWorkspace();
+      showToast(`Generated ${code} successfully!`, 'success');
+    });
+
+    function openTelegramModal() {
+      const m = document.getElementById('telegramModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeTelegramModal() {
+      const m = document.getElementById('telegramModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function sendTelegramQuickMsg() {
+      const input = document.getElementById('tgQuickMsg');
+      if (!input.value.trim()) {
+        showToast('Please enter a message first.', 'error');
+        return;
+      }
+      state.tickets.unshift({
+        id: `TKT-${Math.floor(400 + Math.random() * 500)}`,
+        subject: input.value.trim().slice(0, 60),
+        status: 'Open',
+        updated: 'Just now',
+      });
+      input.value = '';
+      saveState();
+      closeTelegramModal();
+      showToast('Sent to Telegram support & logged as ticket!', 'success');
+    }
+
+    function copyText(text) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      document.body.removeChild(area);
+      showToast('Copied to clipboard!', 'info');
+    }
+
+    // =========================================================================
+    // WORKSPACE VIEWS
+    // =========================================================================
+    function getRouteMeta(routeId) {
+      for (const g of NAV_GROUPS) {
+        const found = g.items.find((i) => i.id === routeId);
+        if (found) return { label: found.fullLabel || found.label, subtitle: found.subtitle };
+      }
+      return { label: 'Admin Panel', subtitle: '' };
+    }
+
+    function renderWorkspace() {
+      const meta = getRouteMeta(state.activeRoute);
+      document.getElementById('pageTitle').textContent = meta.label;
+      document.getElementById('pageSubtitle').textContent = meta.subtitle;
+
+      const container = document.getElementById('viewContent');
+
+      switch (state.activeRoute) {
+        case 'dashboard':
+          container.innerHTML = renderDashboard();
+          break;
+        case 'buy-keys':
+          container.innerHTML = renderBuyKeys();
+          break;
+        case 'deposit':
+          container.innerHTML = renderDeposit();
+          break;
+        case 'my-resellers':
+          container.innerHTML = renderMyResellers();
+          break;
+        case 'my-keys':
+          container.innerHTML = renderMyKeys();
+          break;
+        case 'reset-keys':
+          container.innerHTML = renderResetKeys();
+          break;
+        case 'reset-bots':
+          container.innerHTML = renderResetBots();
+          break;
+        case 'apk-uploads':
+          container.innerHTML = renderApkUploads();
+          break;
+        case 'history':
+          container.innerHTML = renderHistory();
+          break;
+        case 'support-ticket':
+          container.innerHTML = renderSupportTicket();
+          break;
+        case 'refer-earn':
+          container.innerHTML = renderReferEarn();
+          break;
+        case 'broadcasts':
+          container.innerHTML = renderBroadcasts();
+          break;
+        case 'local-currency':
+          container.innerHTML = renderLocalCurrency();
+          break;
+        case 'bot-builder':
+          container.innerHTML = renderBotBuilder();
+          break;
+        case 'website-builder':
+          container.innerHTML = renderWebsiteBuilder();
+          break;
+        case 'profile':
+          container.innerHTML = renderProfile();
+          break;
+        case 'api-docs':
+          container.innerHTML = renderApiDocs();
+          break;
+        default:
+          container.innerHTML = renderBuyKeys();
+      }
+    }
+
+    function renderDashboard() {
+      const activeKeys = state.keys.filter((k) => k.status === 'Active').length;
+      return `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="rounded-xl bg-slate-50 dark:bg-[#111522] border border-cyan-400/25 p-4">
+              <div class="text-xs font-semibold text-slate-400 uppercase">Wallet Balance</div>
+              <div class="text-2xl font-black text-cyan-400 mt-1">₹${state.balance.toLocaleString('en-IN')}</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-[#111522] border border-violet-500/25 p-4">
+              <div class="text-xs font-semibold text-slate-400 uppercase">Active Keys</div>
+              <div class="text-2xl font-black text-white mt-1">${activeKeys}</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-[#111522] border border-pink-500/25 p-4">
+              <div class="text-xs font-semibold text-slate-400 uppercase">Sub-Resellers</div>
+              <div class="text-2xl font-black text-pink-400 mt-1">${state.resellers.length}</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-[#111522] border border-emerald-500/25 p-4">
+              <div class="text-xs font-semibold text-slate-400 uppercase">Online Bots</div>
+              <div class="text-2xl font-black text-emerald-400 mt-1">${state.bots.length}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="navigateTo('buy-keys')" class="px-5 py-2.5 rounded-xl buy-btn-glow text-white font-bold text-sm">Buy Keys Now</button>
+            <button onclick="navigateTo('deposit')" class="px-5 py-2.5 rounded-xl active-nav-gradient text-white font-bold text-sm">Deposit Funds</button>
+            <button onclick="navigateTo('bot-builder')" class="px-5 py-2.5 rounded-xl bg-white/5 border border-cyan-400/30 text-cyan-300 font-bold text-sm hover:bg-cyan-400/10">Open Bot Builder</button>
+          </div>
+
+          <div class="rounded-xl border border-white/10 overflow-hidden">
+            <div class="px-4 py-3 bg-white/5 font-bold text-sm">Recent Activity</div>
+            <div class="divide-y divide-white/10">
+              ${state.history.slice(0, 5).map((h) => `
+                <div class="px-4 py-3 flex items-center justify-between gap-3 text-sm">
+                  <div>
+                    <div class="font-semibold text-white">${h.detail}</div>
+                    <div class="text-xs text-slate-400">${h.type} • ${h.date}</div>
+                  </div>
+                  <div class="font-extrabold ${h.amount.startsWith('+') ? 'text-emerald-400' : 'text-pink-400'}">${h.amount}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBuyKeys() {
+      const durations = ['1d', '7d', '30d'];
+      return `
+        <div class="space-y-5">
+          <!-- Duration selector strip matching screenshot pill -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-[#121622] border border-white/10">
+              ${durations.map((d) => {
+                const active = state.selectedDuration === d;
+                return `<button onclick="setDuration('${d}')" class="px-4 py-1.5 rounded-lg text-xs font-extrabold uppercase transition ${active ? 'bg-[#7d5cff] text-white shadow-violetGlow' : 'text-slate-400 hover:text-white'}">${d} Key</button>`;
+              }).join('')}
+            </div>
+            <div class="text-xs font-semibold text-slate-400">
+              Showing <span class="text-cyan-400 font-bold">${state.selectedDuration.toUpperCase()}</span> reseller pricing
+            </div>
+          </div>
+
+          <!-- Product rows with glowing pink BUY buttons like screenshot -->
+          <div class="space-y-3">
+            ${state.products.map((p) => `
+              <div class="rounded-xl bg-slate-50 dark:bg-[#0e111a] border border-slate-200 dark:border-white/10 hover:border-violet-500/45 px-4 py-3.5 flex items-center justify-between gap-4 transition">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">${p.name}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30">${p.tag}</span>
+                  </div>
+                  <div class="text-xs text-slate-400 mt-0.5">Instant delivery • ₹${p.prices[state.selectedDuration]} / ${state.selectedDuration}</div>
+                </div>
+                <button onclick="openOrderModal('${p.id}')" class="buy-btn-glow px-6 sm:px-8 py-2.5 rounded-xl text-white font-black text-xs sm:text-sm tracking-wider uppercase shrink-0">
+                  BUY
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setDuration(d) {
+      state.selectedDuration = d;
+      saveState();
+      renderWorkspace();
+    }
+
+    function renderDeposit() {
+      const presets = [500, 1000, 2500, 5000];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-4 rounded-xl bg-slate-50 dark:bg-[#0e111a] border border-white/10 p-5">
+            <h3 class="font-extrabold text-base text-white">Add Funds to Wallet</h3>
+            <div class="grid grid-cols-4 gap-2">
+              ${presets.map((amt) => `<button onclick="document.getElementById('depAmount').value=${amt}" class="py-2 rounded-lg border border-cyan-400/30 text-cyan-300 font-bold text-xs hover:bg-cyan-400/15">₹${amt}</button>`).join('')}
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Amount (INR)</label>
+              <input id="depAmount" type="number" min="100" value="1000" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2.5 text-sm font-bold text-white" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Payment Method</label>
+              <select id="depMethod" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2.5 text-sm text-white">
+                <option>UPI Instant (GPay / PhonePe / Paytm)</option>
+                <option>USDT (TRC20 / BEP20)</option>
+                <option>Binance Pay ID</option>
+              </select>
+            </div>
+            <button onclick="submitDeposit()" class="w-full py-3 rounded-xl active-nav-gradient text-white font-extrabold text-sm">Submit Deposit Request</button>
+          </div>
+
+          <div class="rounded-xl border border-white/10 overflow-hidden">
+            <div class="px-4 py-3 bg-white/5 font-bold text-sm">Deposit Transactions</div>
+            <div class="divide-y divide-white/10">
+              ${state.deposits.map((d) => `
+                <div class="px-4 py-3 flex items-center justify-between text-sm">
+                  <div>
+                    <div class="font-bold text-white">${d.method}</div>
+                    <div class="text-xs text-slate-400">${d.id} • ${d.date}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="font-extrabold text-emerald-400">+₹${d.amount}</div>
+                    <div class="text-[11px] text-cyan-300">${d.status}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitDeposit() {
+      const amt = Number(document.getElementById('depAmount').value);
+      const method = document.getElementById('depMethod').value;
+      if (!amt || amt < 50) {
+        showToast('Enter a valid amount (min ₹50).', 'error');
+        return;
+      }
+      state.balance += amt;
+      const date = new Date().toISOString().slice(0, 10);
+      state.deposits.unshift({ id: `DEP-${Math.floor(500 + Math.random() * 499)}`, method, amount: amt, status: 'Completed', date });
+      state.history.unshift({ id: `TX-${Math.floor(1000 + Math.random() * 9000)}`, type: 'Deposit', detail: method, amount: `+₹${amt}`, date });
+      saveState();
+      renderSidebar();
+      renderWorkspace();
+      showToast(`₹${amt} added to your wallet!`, 'success');
+    }
+
+    function renderMyResellers() {
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3 justify-between">
+            <input id="resellerSearch" oninput="filterTable('resellerRows', this.value)" placeholder="Search reseller username..." class="rounded-xl bg-[#0e111a] border border-white/15 px-4 py-2 text-sm text-white w-full sm:w-72" />
+            <button onclick="addResellerDemo()" class="px-4 py-2 rounded-xl active-nav-gradient text-white text-sm font-bold">+ Add Reseller</button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-white/10">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-white/5 text-xs uppercase text-slate-400">
+                <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Username</th><th class="px-4 py-3">Credits</th><th class="px-4 py-3">Keys Sold</th><th class="px-4 py-3">Status</th></tr>
+              </thead>
+              <tbody id="resellerRows" class="divide-y divide-white/10">
+                ${state.resellers.map((r) => `
+                  <tr>
+                    <td class="px-4 py-3 font-mono text-cyan-300">${r.id}</td>
+                    <td class="px-4 py-3 font-semibold text-white">${r.username}</td>
+                    <td class="px-4 py-3">₹${r.credits}</td>
+                    <td class="px-4 py-3">${r.keysSold}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.status === 'Active' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${r.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addResellerDemo() {
+      const n = state.resellers.length + 1;
+      state.resellers.push({ id: `R-10${n}`, username: `reseller_pro_${n}`, credits: 500, keysSold: 0, status: 'Active' });
+      saveState();
+      renderWorkspace();
+      showToast('New sub-reseller added!', 'success');
+    }
+
+    function renderMyKeys() {
+      return `
+        <div class="space-y-4">
+          <input oninput="filterTable('keysRows', this.value)" placeholder="Search key, product, or HWID..." class="rounded-xl bg-[#0e111a] border border-white/15 px-4 py-2 text-sm text-white w-full sm:w-80" />
+          <div class="overflow-x-auto rounded-xl border border-white/10">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-white/5 text-xs uppercase text-slate-400">
+                <tr><th class="px-4 py-3">License Key</th><th class="px-4 py-3">Product</th><th class="px-4 py-3">Duration</th><th class="px-4 py-3">Device</th><th class="px-4 py-3">Status</th></tr>
+              </thead>
+              <tbody id="keysRows" class="divide-y divide-white/10">
+                ${state.keys.map((k) => `
+                  <tr>
+                    <td class="px-4 py-3 font-mono text-cyan-300 cursor-pointer" onclick="copyText('${k.id}')">${k.id}</td>
+                    <td class="px-4 py-3 font-semibold text-white">${k.product}</td>
+                    <td class="px-4 py-3 uppercase">${k.duration}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-slate-400">${k.device}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${k.status === 'Active' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-600/30 text-slate-300'}">${k.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResetKeys() {
+      return `
+        <div class="space-y-3">
+          ${state.keys.map((k, idx) => `
+            <div class="rounded-xl bg-[#0e111a] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="font-mono font-bold text-cyan-300">${k.id}</div>
+                <div class="text-xs text-slate-400">${k.product} • Current HWID: <span class="text-white">${k.device}</span></div>
+              </div>
+              <button onclick="resetKeyDevice(${idx})" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">Reset HWID</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function resetKeyDevice(idx) {
+      state.keys[idx].device = 'UNBOUND';
+      state.history.unshift({ id: `TX-${Math.floor(1000 + Math.random() * 9000)}`, type: 'Key Reset', detail: `HWID cleared for ${state.keys[idx].id}`, amount: '₹0', date: new Date().toISOString().slice(0, 10) });
+      saveState();
+      renderWorkspace();
+      showToast(`HWID reset for ${state.keys[idx].id}`, 'success');
+    }
+
+    function renderResetBots() {
+      return `
+        <div class="space-y-3">
+          ${state.bots.map((b, idx) => `
+            <div class="rounded-xl bg-[#0e111a] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-white">${b.name} <span class="ml-2 text-xs text-emerald-400">● ${b.status}</span></div>
+                <div class="text-xs text-slate-400 font-mono">Token: ${b.tokenMasked} • Last Reset: ${b.lastReset}</div>
+              </div>
+              <button onclick="resetBotAction(${idx})" class="px-4 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold hover:bg-cyan-500/30">Restart & Rotate</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function resetBotAction(idx) {
+      state.bots[idx].lastReset = new Date().toISOString().slice(0, 10);
+      saveState();
+      renderWorkspace();
+      showToast(`${state.bots[idx].name} restarted!`, 'success');
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
+    }
+
+    function renderApkUploads() {
+      return `
+        <div class="space-y-6">
+          <div class="rounded-xl bg-slate-50 dark:bg-[#0e111a] border border-cyan-400/30 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-white">Upload Panel APK / Build File</h3>
+                <p class="text-xs text-slate-400">Supports .apk, .aab, .zip, or .xapk packages with version tags & release notes</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#00f0ff] text-[#05080f] text-[10px] font-black">STORAGE READY</span>
+            </div>
+
+            <label id="apkDropZone" ondragover="handleApkDragOver(event)" ondragleave="handleApkDragLeave(event)" ondrop="handleApkDrop(event)" class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-violet-500/45 bg-[#080a10] hover:border-cyan-400/70 p-6 text-center cursor-pointer transition">
+              <input id="apkFileInput" type="file" accept=".apk,.aab,.zip,.xapk,application/vnd.android.package-archive" onchange="handleApkFileSelect(event)" class="hidden" />
+              <div class="w-11 h-11 rounded-full bg-cyan-500/15 text-cyan-300 flex items-center justify-center mb-2">
+                ${renderIcon('upload', 'w-6 h-6')}
+              </div>
+              <div id="apkSelectedLabel" class="text-sm font-bold text-white">Click to select APK file or drag & drop here</div>
+              <div class="text-xs text-slate-400 mt-1">Max demo metadata limit: any size (browser stores metadata & local session blob)</div>
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="text-xs text-slate-400 block mb-1">Version Tag</label>
+                <input id="apkVersion" value="v4.4" placeholder="e.g. v4.4" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-xs text-slate-400 block mb-1">Release Channel</label>
+                <select id="apkChannel" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2 text-sm text-white">
+                  <option value="Stable">Stable</option>
+                  <option value="Beta">Beta</option>
+                  <option value="VIP Only">VIP Only</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs text-slate-400 block mb-1">Custom File Name (Optional)</label>
+                <input id="apkCustomName" placeholder="Panel_v4.4.apk" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2 text-sm text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Changelog / Notes</label>
+              <textarea id="apkNotes" rows="2" placeholder="What's new in this APK build..." class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2 text-sm text-white"></textarea>
+            </div>
+
+            <div id="apkProgressWrap" class="hidden space-y-1.5">
+              <div class="flex justify-between text-xs font-semibold text-cyan-300">
+                <span>Uploading build...</span>
+                <span id="apkProgressText">0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="apkProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-violet-500 transition-all duration-150"></div>
+              </div>
+            </div>
+
+            <button onclick="uploadApkBuild()" class="px-6 py-2.5 rounded-xl buy-btn-glow text-white text-sm font-extrabold">Upload & Publish APK</button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold uppercase tracking-wider text-cyan-400">Uploaded Panel Builds (${state.builds.length})</h3>
+              <input oninput="filterTable('apkBuildList', this.value)" placeholder="Search APK name or version..." class="rounded-xl bg-[#0e111a] border border-white/15 px-3.5 py-1.5 text-xs text-white w-full sm:w-64" />
+            </div>
+
+            <div id="apkBuildList" class="space-y-3">
+              ${state.builds.map((b, idx) => `
+                <div class="rounded-xl bg-[#0e111a] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-mono font-bold text-white text-sm truncate">${b.name}</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">${b.version}</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30">${b.channel}</span>
+                    </div>
+                    <div class="text-xs text-slate-400">${b.size} • Uploaded ${b.uploadedAt} • ${b.downloads} downloads</div>
+                    <div class="text-xs text-slate-300">${b.notes || 'No release notes.'}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="copyApkLink('${b.id}', '${b.name}')" class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-cyan-300 hover:bg-white/10">Copy Link</button>
+                    <button onclick="deleteApkBuild(${idx})" class="px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-bold text-rose-300 hover:bg-rose-500/25">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let selectedApkFile = null;
+
+    function handleApkDragOver(e) {
+      e.preventDefault();
+      document.getElementById('apkDropZone')?.classList.add('border-cyan-400', 'bg-cyan-500/5');
+    }
+
+    function handleApkDragLeave() {
+      document.getElementById('apkDropZone')?.classList.remove('border-cyan-400', 'bg-cyan-500/5');
+    }
+
+    function handleApkDrop(e) {
+      e.preventDefault();
+      handleApkDragLeave();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) setSelectedApkFile(file);
+    }
+
+    function handleApkFileSelect(e) {
+      const file = e.target?.files?.[0];
+      if (file) setSelectedApkFile(file);
+    }
+
+    function setSelectedApkFile(file) {
+      selectedApkFile = file;
+      const label = document.getElementById('apkSelectedLabel');
+      if (label) {
+        label.textContent = `${file.name} (${formatFileSize(file.size)})`;
+      }
+      const customName = document.getElementById('apkCustomName');
+      if (customName && !customName.value) {
+        customName.value = file.name;
+      }
+    }
+
+    function uploadApkBuild() {
+      const customName = document.getElementById('apkCustomName')?.value.trim();
+      const version = document.getElementById('apkVersion')?.value.trim() || 'v1.0';
+      const channel = document.getElementById('apkChannel')?.value || 'Stable';
+      const notes = document.getElementById('apkNotes')?.value.trim() || 'Panel APK upload.';
+      const fileName = customName || selectedApkFile?.name || `Panel_Build_${version}.apk`;
+      const sizeLabel = selectedApkFile ? formatFileSize(selectedApkFile.size) : '24.0 MB';
+
+      const progressWrap = document.getElementById('apkProgressWrap');
+      const progressBar = document.getElementById('apkProgressBar');
+      const progressText = document.getElementById('apkProgressText');
+
+      let pct = 0;
+      if (progressWrap && progressBar && progressText) {
+        progressWrap.classList.remove('hidden');
+      }
+
+      const timer = setInterval(() => {
+        pct = Math.min(100, pct + 20);
+        if (progressBar) progressBar.style.width = `${pct}%`;
+        if (progressText) progressText.textContent = `${pct}%`;
+
+        if (pct >= 100) {
+          clearInterval(timer);
+          const buildId = `BLD-${Math.floor(200 + Math.random() * 799)}`;
+          const today = new Date().toISOString().slice(0, 10);
+
+          state.builds.unshift({
+            id: buildId,
+            name: fileName,
+            version,
+            channel,
+            size: sizeLabel,
+            uploadedAt: today,
+            downloads: 0,
+            notes,
+          });
+          state.history.unshift({
+            id: `TX-${Math.floor(1000 + Math.random() * 9000)}`,
+            type: 'APK Upload',
+            detail: `Published ${fileName} (${version})`,
+            amount: 'BUILD',
+            date: today,
+          });
+
+          selectedApkFile = null;
+          saveState();
+          renderWorkspace();
+          showToast(`${fileName} uploaded & published!`, 'success');
+        }
+      }, 110);
+    }
+
+    function copyApkLink(id, name) {
+      const url = `https://cdn.panel.io/builds/${id}/${encodeURIComponent(name)}`;
+      copyText(url);
+    }
+
+    function deleteApkBuild(idx) {
+      const removed = state.builds[idx];
+      state.builds.splice(idx, 1);
+      saveState();
+      renderWorkspace();
+      showToast(`Removed ${removed?.name || 'build'}.`, 'info');
+    }
+
+    function renderHistory() {
+      return `
+        <div class="space-y-4">
+          <input oninput="filterTable('historyRows', this.value)" placeholder="Filter history logs..." class="rounded-xl bg-[#0e111a] border border-white/15 px-4 py-2 text-sm text-white w-full sm:w-72" />
+          <div class="divide-y divide-white/10 rounded-xl border border-white/10 overflow-hidden" id="historyRows">
+            ${state.history.map((h) => `
+              <div class="px-4 py-3 flex items-center justify-between gap-3 text-sm bg-[#0c0f17]">
+                <div>
+                  <div class="font-bold text-white">${h.detail}</div>
+                  <div class="text-xs text-slate-400">${h.id} • ${h.type} • ${h.date}</div>
+                </div>
+                <div class="font-extrabold ${h.amount.startsWith('+') ? 'text-emerald-400' : h.amount.startsWith('-') ? 'text-pink-400' : 'text-cyan-300'}">${h.amount}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSupportTicket() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="rounded-xl bg-[#0e111a] border border-white/10 p-5 space-y-3">
+            <h3 class="font-bold text-white">Create Support Ticket</h3>
+            <input id="ticketSubject" placeholder="Subject (e.g., Key activation issue)" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2.5 text-sm text-white" />
+            <textarea id="ticketMsg" rows="3" placeholder="Describe your issue..." class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2.5 text-sm text-white"></textarea>
+            <button onclick="createTicket()" class="px-5 py-2.5 rounded-xl active-nav-gradient text-white text-sm font-bold">Submit Ticket</button>
+          </div>
+          <div class="space-y-3">
+            ${state.tickets.map((t) => `
+              <div class="rounded-xl bg-[#0e111a] border border-white/10 p-4 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-white">${t.subject}</div>
+                  <div class="text-xs text-slate-400">${t.id} • ${t.updated}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300">${t.status}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function createTicket() {
+      const subj = document.getElementById('ticketSubject').value.trim();
+      if (!subj) return showToast('Please enter a subject.', 'error');
+      state.tickets.unshift({ id: `TKT-${Math.floor(400 + Math.random() * 500)}`, subject: subj, status: 'Open', updated: 'Just now' });
+      saveState();
+      renderWorkspace();
+      showToast('Support ticket created!', 'success');
+    }
+
+    function renderReferEarn() {
+      const link = `https://panel.io/ref/${state.referralCode}`;
+      return `
+        <div class="rounded-xl bg-[#0e111a] border border-cyan-400/30 p-6 space-y-4 max-w-2xl">
+          <h3 class="text-lg font-extrabold text-white">Refer & Earn 10% Commission</h3>
+          <p class="text-sm text-slate-400">Share your referral code with new resellers and earn instant wallet credit on every deposit.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input readonly value="${link}" class="flex-1 rounded-xl bg-[#080a10] border border-white/15 px-4 py-2.5 text-sm font-mono text-cyan-300" />
+            <button onclick="copyText('${link}')" class="px-5 py-2.5 rounded-xl active-nav-gradient text-white font-bold text-sm">Copy Link</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBroadcasts() {
+      return `
+        <div class="space-y-3">
+          ${state.broadcasts.map((b) => `
+            <div class="rounded-xl bg-[#0e111a] border border-violet-500/35 p-5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-white text-base">${b.title}</h3>
+                <span class="text-xs text-cyan-400 font-semibold">${b.date}</span>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">${b.body}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderLocalCurrency() {
+      return `
+        <div class="rounded-xl bg-[#0e111a] border border-white/10 p-6 space-y-4 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 text-rose-300 text-xs font-bold">18+ Reseller Guide • Local Currency</div>
+          <h3 class="text-xl font-extrabold text-white">How to Buy Keys in Local Currency (INR / BDT / PKR)</h3>
+          <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300">
+            <li>Open <strong class="text-cyan-300">Deposit</strong> from the sidebar and select UPI Instant or local wallet.</li>
+            <li>Enter your desired amount and complete the transfer using the QR/UPI ID shown.</li>
+            <li>Once balance reflects, go to <strong class="text-pink-400">Buy Keys</strong> and click <strong class="text-white">BUY</strong> for instant key delivery.</li>
+          </ol>
+        </div>
+      `;
+    }
+
+    function renderBotBuilder() {
+      const cfg = state.builderConfig;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="rounded-xl bg-[#0e111a] border border-white/10 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-white">Telegram Bot Builder</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#00f0ff] text-[#05080f] text-[10px] font-black">NEW</span>
+            </div>
+            <input id="botNameInput" value="${cfg.botName}" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2 text-sm text-white" />
+            <textarea id="botWelcomeInput" rows="3" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2 text-sm text-white">${cfg.welcomeMsg}</textarea>
+            <button onclick="saveBuilder('bot')" class="px-5 py-2.5 rounded-xl active-nav-gradient text-white text-sm font-bold">Save & Deploy Preview</button>
+          </div>
+          <div class="rounded-xl bg-[#07090f] border border-cyan-400/30 p-5 space-y-3">
+            <div class="text-xs font-bold uppercase text-cyan-400">Live Bot Preview</div>
+            <div class="rounded-2xl bg-[#131826] p-4 text-sm space-y-2 border border-white/10">
+              <div class="font-bold text-white">@${cfg.botName}</div>
+              <p class="text-slate-300">${cfg.welcomeMsg}</p>
+              <div class="grid grid-cols-2 gap-2 pt-2">
+                <div class="rounded-lg bg-violet-600/30 border border-violet-400/40 px-3 py-2 text-center text-xs font-bold text-white">🔑 Buy Keys</div>
+                <div class="rounded-lg bg-cyan-500/20 border border-cyan-400/40 px-3 py-2 text-center text-xs font-bold text-cyan-200">💰 Wallet</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWebsiteBuilder() {
+      const cfg = state.builderConfig;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="rounded-xl bg-[#0e111a] border border-white/10 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-white">Website Builder</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#00f0ff] text-[#05080f] text-[10px] font-black">NEW</span>
+            </div>
+            <input id="siteTitleInput" value="${cfg.siteTitle}" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2 text-sm text-white" />
+            <button onclick="saveBuilder('site')" class="px-5 py-2.5 rounded-xl active-nav-gradient text-white text-sm font-bold">Update Storefront</button>
+          </div>
+          <div class="rounded-xl bg-[#07090f] border border-violet-500/35 p-5 space-y-3">
+            <div class="text-xs font-bold uppercase text-violet-300">Storefront Preview</div>
+            <div class="rounded-xl bg-[#0e121d] border border-white/10 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-black text-white">${cfg.siteTitle}</span>
+                <span class="px-2.5 py-1 rounded-lg buy-btn-glow text-[10px] font-bold text-white">INSTANT</span>
+              </div>
+              <div class="h-20 rounded-lg bg-gradient-to-r from-violet-600/30 via-cyan-500/20 to-pink-500/30 flex items-center justify-center text-xs font-bold text-white">
+                Branded Reseller Checkout Ready
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveBuilder(kind) {
+      if (kind === 'bot') {
+        state.builderConfig.botName = document.getElementById('botNameInput').value.trim() || 'ResellerKeyBot';
+        state.builderConfig.welcomeMsg = document.getElementById('botWelcomeInput').value.trim();
+      } else {
+        state.builderConfig.siteTitle = document.getElementById('siteTitleInput').value.trim() || 'NeonKeys Store';
+      }
+      saveState();
+      renderWorkspace();
+      showToast('Builder configuration saved!', 'success');
+    }
+
+    function renderProfile() {
+      const p = state.profile;
+      return `
+        <div class="rounded-xl bg-[#0e111a] border border-white/10 p-5 max-w-xl space-y-4">
+          <h3 class="font-extrabold text-white text-base">Profile & Security</h3>
+          <div class="space-y-3">
+            <input id="profName" value="${p.name}" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2.5 text-sm text-white" />
+            <input id="profEmail" value="${p.email}" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2.5 text-sm text-white" />
+            <input id="profTg" value="${p.telegram}" class="w-full rounded-xl bg-[#080a10] border border-white/15 px-3.5 py-2.5 text-sm text-white" />
+          </div>
+          <button onclick="saveProfile()" class="px-5 py-2.5 rounded-xl active-nav-gradient text-white text-sm font-bold">Save Changes</button>
+        </div>
+      `;
+    }
+
+    function saveProfile() {
+      state.profile.name = document.getElementById('profName').value.trim();
+      state.profile.email = document.getElementById('profEmail').value.trim();
+      state.profile.telegram = document.getElementById('profTg').value.trim();
+      saveState();
+      showToast('Profile updated!', 'success');
+    }
+
+    function renderApiDocs() {
+      const key = state.profile.apiKey;
+      const snippet = `curl -X POST https://api.panel.io/v1/keys/generate \\
+  -H "Authorization: Bearer ${key}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"product_id":"p1","duration":"30d"}'`;
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0e111a] border border-white/10 p-4">
+            <div>
+              <div class="text-xs text-slate-400">Live API Key</div>
+              <div class="font-mono text-sm text-cyan-300">${key}</div>
+            </div>
+            <button onclick="copyText('${key}')" class="px-4 py-2 rounded-lg bg-cyan-500/20 text-cyan-300 text-xs font-bold">Copy Key</button>
+          </div>
+          <pre class="rounded-xl bg-[#06080d] border border-white/10 p-4 text-xs text-emerald-300 overflow-x-auto">${snippet}</pre>
+        </div>
+      `;
+    }
+
+    function filterTable(tbodyId, query) {
+      const q = query.toLowerCase().trim();
+      const rows = document.querySelectorAll(`#${tbodyId} > *`);
+      rows.forEach((row) => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    applyTheme();
+    renderSidebar();
+    renderWorkspace();
+  </script>
+</body>
+</html>
+```
