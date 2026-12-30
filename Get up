@@ -1,0 +1,398 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADMIN PANEL — Reseller Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#07080c',
+            panel: '#0c0e14',
+            card: '#11141d',
+            neonCyan: '#00f0ff',
+            neonViolet: '#7c5cff',
+            neonPink: '#e855d8',
+          },
+          boxShadow: {
+            cyanGlow: '0 0 18px rgba(0, 240, 255, 0.35)',
+            violetGlow: '0 0 24px rgba(124, 92, 255, 0.45)',
+            pinkGlow: '0 0 20px rgba(232, 85, 216, 0.42)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom subtle scrollbar matching screenshot violet-blue rail */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(12, 14, 20, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #7c5cff, #5a67f2);
+      border-radius: 9999px;
+    }
+
+    .neon-title {
+      text-shadow: 0 0 14px rgba(0, 240, 255, 0.55), 0 0 32px rgba(0, 240, 255, 0.25);
+    }
+
+    .active-nav-gradient {
+      background: linear-gradient(90deg, rgba(64, 156, 255, 0.92) 0%, rgba(124, 92, 255, 0.92) 62%, rgba(154, 114, 255, 0.85) 100%);
+      box-shadow: 0 0 24px rgba(108, 108, 255, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .buy-btn-glow {
+      background: linear-gradient(135deg, #ec5ad9 0%, #c644c2 100%);
+      box-shadow: 0 0 18px rgba(236, 90, 217, 0.42);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .buy-btn-glow:hover {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 0 26px rgba(236, 90, 217, 0.68);
+      filter: brightness(1.06);
+    }
+    .buy-btn-glow:active {
+      transform: scale(0.98);
+    }
+
+    .workspace-frame {
+      border: 1.5px solid rgba(110, 125, 255, 0.45);
+      box-shadow: inset 0 0 28px rgba(79, 70, 229, 0.12), 0 0 24px rgba(0, 240, 255, 0.08);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-anim {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#06070b] dark:text-slate-100 min-h-screen antialiased selection:bg-cyan-400/30 selection:text-cyan-200">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-24 right-4 sm:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Mobile Backdrop -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="min-h-screen flex w-full relative">
+
+    <!-- SIDEBAR DRAWER -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[300px] sm:w-[320px] shrink-0 bg-white dark:bg-[#07080c] border-r border-slate-200 dark:border-white/10 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+
+      <!-- Sidebar Brand Header -->
+      <div class="px-4 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+        <button onclick="navigateTo('buy-keys')" class="flex items-center gap-3 text-left group min-w-0">
+          <!-- Circular Emblem Logo with Cyan Brackets -->
+          <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 64 64" class="w-12 h-12">
+              <defs>
+                <linearGradient id="cyanRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#00f0ff" />
+                  <stop offset="100%" stop-color="#5b7cff" />
+                </linearGradient>
+              </defs>
+              <!-- Outer brackets -->
+              <path d="M12 6 H6 V58 H12" fill="none" stroke="#00f0ff" stroke-width="2.2" opacity="0.7" />
+              <path d="M52 6 H58 V58 H52" fill="none" stroke="#00f0ff" stroke-width="2.2" opacity="0.7" />
+              <!-- Ring -->
+              <circle cx="32" cy="32" r="22" fill="#090c14" stroke="url(#cyanRing)" stroke-width="2.5" />
+              <!-- Shield -->
+              <path d="M32 16 L42 20.5 V30.5 C42 38 37.5 43.5 32 46.5 C26.5 43.5 22 38 22 30.5 V20.5 Z" fill="#131929" stroke="#00f0ff" stroke-width="1.5" />
+              <text x="32" y="34" text-anchor="middle" fill="#00f0ff" font-size="8.5" font-weight="800">AP</text>
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="text-lg sm:text-xl font-black tracking-tight text-cyan-500 dark:text-[#00f0ff] neon-title uppercase truncate">
+              ADMIN PANEL
+            </div>
+            <div class="text-[10px] font-semibold tracking-widest text-slate-500 dark:text-slate-400 uppercase">
+              Reseller Suite v4.2
+            </div>
+          </div>
+        </button>
+
+        <button onclick="toggleSidebar(false)" aria-label="Close sidebar" class="lg:hidden p-2 rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation List -->
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-3 space-y-5 text-[15px] font-medium"></nav>
+
+      <!-- Sidebar Footer Balance Card -->
+      <div class="p-3 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-[#0b0d14]">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+          <span>Wallet Balance</span>
+          <span class="text-emerald-500 font-semibold">● Active</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span id="sidebarBalance" class="text-lg font-extrabold text-slate-900 dark:text-white">₹4,850.00</span>
+          <button onclick="navigateTo('deposit'); toggleSidebar(false);" class="px-2.5 py-1 rounded-md text-xs font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-400/30 hover:bg-cyan-500/25 transition">
+            + Add Fund
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-[#0a0c13]/90 backdrop-blur-md border-b border-slate-200 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" aria-label="Open menu" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-cyan-300 hover:border-cyan-400/50 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div class="truncate">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Buy Keys</h1>
+            <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">Select a product tier and purchase instant reseller keys</p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Theme Toggle + Emblem Badge -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <button id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle theme" class="p-2.5 rounded-full bg-slate-100 dark:bg-[#0d111b] border border-slate-300 dark:border-cyan-400/40 text-slate-700 dark:text-[#00f0ff] hover:shadow-cyanGlow transition">
+            <!-- Moon Icon (Dark) / Sun Icon (Light) -->
+            <svg id="moonIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+            <svg id="sunIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5" />
+              <path stroke-linecap="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+            </svg>
+          </button>
+
+          <button onclick="navigateTo('profile')" class="relative w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-cyan-400 via-sky-500 to-violet-500 shadow-cyanGlow hover:scale-105 transition">
+            <div class="w-full h-full rounded-full bg-[#090d16] flex items-center justify-center text-[9px] font-black text-cyan-300 tracking-tighter">
+              ADMIN
+            </div>
+            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-cyan-400 ring-2 ring-[#0a0c13]"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic View Container -->
+      <main class="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto">
+        <div id="workspaceContainer" class="workspace-frame rounded-2xl bg-white dark:bg-[#090b10] p-4 sm:p-6 min-h-[75vh] relative overflow-hidden">
+          <!-- Subtle watermark pattern like screenshot -->
+          <div class="pointer-events-none select-none absolute inset-0 opacity-[0.035] dark:opacity-[0.045] grid grid-cols-3 gap-8 place-items-center text-2xl font-black tracking-widest -rotate-12">
+            <span>ADMIN57</span><span>RITONBHAI</span><span>PANEL457</span>
+            <span>ADMIN57</span><span>RITONBHAI</span><span>PANEL457</span>
+            <span>ADMIN57</span><span>RITONBHAI</span><span>PANEL457</span>
+          </div>
+          <div id="viewContent" class="relative z-10"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Telegram Quick-Action Button -->
+  <button onclick="openTelegramModal()" aria-label="Telegram Support" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#24a1de] hover:bg-[#1e8ec5] text-white shadow-[0_8px_28px_rgba(36,161,222,0.55)] flex items-center justify-center hover:scale-105 active:scale-95 transition">
+    <svg class="w-7 h-7 -ml-0.5 mt-0.5" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l16.01-6.16c.73-.3 1.4.18 1.15 1.28l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+    </svg>
+  </button>
+
+  <!-- Order Modal -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0e111a] border border-violet-500/40 shadow-violetGlow p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Confirm Key Purchase</h3>
+        <button onclick="closeOrderModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-white/10">✕</button>
+      </div>
+      <div id="orderModalBody" class="space-y-3 text-sm"></div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button onclick="closeOrderModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 font-semibold hover:bg-white/5">Cancel</button>
+        <button id="confirmOrderBtn" class="px-5 py-2 rounded-xl buy-btn-glow text-white font-extrabold tracking-wide">Confirm & Generate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Telegram Support Modal -->
+  <div id="telegramModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0e111a] border border-cyan-400/40 shadow-cyanGlow p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-[#24a1de]/20 text-[#24a1de] flex items-center justify-center font-bold">✈</span>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Telegram Quick Support</h3>
+            <p class="text-xs text-slate-400">@AdminPanelSupportBot</p>
+          </div>
+        </div>
+        <button onclick="closeTelegramModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-white/10">✕</button>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-300">Need instant UPI verification, custom reseller limits, or bot token help? Send a quick message below.</p>
+      <textarea id="tgQuickMsg" rows="3" placeholder="Type your message..." class="w-full rounded-xl bg-slate-100 dark:bg-[#080a10] border border-slate-300 dark:border-white/10 p-3 text-sm focus:outline-none focus:border-cyan-400"></textarea>
+      <button onclick="sendTelegramQuickMsg()" class="w-full py-2.5 rounded-xl bg-[#24a1de] hover:bg-[#1d8ec4] text-white font-bold transition">Send to Telegram</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & LOCAL STORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'admin_panel_reseller_state_v1';
+
+    const DEFAULT_STATE = {
+      theme: 'dark',
+      activeRoute: 'buy-keys',
+      balance: 4850.00,
+      unreadBroadcasts: 1,
+      referralCode: 'ADMIN57REF',
+      selectedDuration: '30d',
+      profile: {
+        name: 'Riton Admin',
+        email: 'admin@panel.io',
+        telegram: '@riton_admin',
+        apiKey: 'ap_live_98f7a6c5d4e3b2a10987654321fedcba',
+      },
+      products: [
+        { id: 'p1', name: 'VIP Droid Core Key', tag: 'Popular', prices: { '1d': 120, '7d': 450, '30d': 950 } },
+        { id: 'p2', name: 'Bypass Shield Pro', tag: 'Low Ban', prices: { '1d': 180, '7d': 650, '30d': 1400 } },
+        { id: 'p3', name: 'AimLock Panel X', tag: 'Reseller', prices: { '1d': 150, '7d': 520, '30d': 1150 } },
+        { id: 'p4', name: 'Cloud Loader Multi', tag: 'New', prices: { '1d': 220, '7d': 790, '30d': 1690 } },
+        { id: 'p5', name: 'HWID Spoofer Lite', tag: 'Instant', prices: { '1d': 90, '7d': 340, '30d': 780 } },
+        { id: 'p6', name: 'Rootless Injector Max', tag: 'Top', prices: { '1d': 200, '7d': 710, '30d': 1550 } },
+      ],
+      keys: [
+        { id: 'K-9012', product: 'VIP Droid Core Key', duration: '30d', device: '8F2A-99C1', status: 'Active', created: '2026-12-22' },
+        { id: 'K-9013', product: 'Bypass Shield Pro', duration: '7d', device: 'UNBOUND', status: 'Active', created: '2026-12-26' },
+        { id: 'K-9014', product: 'AimLock Panel X', duration: '1d', device: '3D11-77B0', status: 'Expired', created: '2026-12-28' },
+      ],
+      resellers: [
+        { id: 'R-101', username: 'sub_reseller_01', credits: 1200, keysSold: 34, status: 'Active' },
+        { id: 'R-102', username: 'bengal_keys', credits: 640, keysSold: 19, status: 'Active' },
+        { id: 'R-103', username: 'fast_loader', credits: 0, keysSold: 8, status: 'Suspended' },
+      ],
+      bots: [
+        { id: 'B-01', name: '@VipKeyStoreBot', tokenMasked: '7129***:AAGx...91a', status: 'Online', lastReset: '2026-12-18' },
+        { id: 'B-02', name: '@AutoUPIVerifyBot', tokenMasked: '6841***:AAH2...44c', status: 'Online', lastReset: '2026-12-24' },
+      ],
+      deposits: [
+        { id: 'DEP-441', method: 'UPI Instant', amount: 2500, status: 'Completed', date: '2026-12-25' },
+        { id: 'DEP-442', method: 'USDT (TRC20)', amount: 3000, status: 'Completed', date: '2026-12-28' },
+      ],
+      history: [
+        { id: 'TX-701', type: 'Deposit', detail: 'UPI Instant Top-up', amount: '+₹2,500', date: '2026-12-25' },
+        { id: 'TX-702', type: 'Key Purchase', detail: 'VIP Droid Core Key (30d)', amount: '-₹950', date: '2026-12-27' },
+        { id: 'TX-703', type: 'Referral', detail: 'Commission from sub_reseller_01', amount: '+₹150', date: '2026-12-29' },
+      ],
+      tickets: [
+        { id: 'TKT-301', subject: 'UPI UTR #638291402 pending', status: 'Open', updated: '2h ago' },
+      ],
+      builds: [
+        {
+          id: 'BLD-101',
+          name: 'VIP_Droid_Core_v4.2.apk',
+          version: 'v4.2',
+          channel: 'Stable',
+          size: '28.4 MB',
+          uploadedAt: '2026-12-28',
+          downloads: 142,
+          notes: 'Updated anti-detection hook & key validator.',
+        },
+        {
+          id: 'BLD-102',
+          name: 'Bypass_Shield_Pro_Beta.apk',
+          version: 'v4.3-beta',
+          channel: 'Beta',
+          size: '31.1 MB',
+          uploadedAt: '2026-12-30',
+          downloads: 39,
+          notes: 'Experimental HWID bypass for Android 14/15.',
+        },
+      ],
+      broadcasts: [
+        {
+          id: 'BC-1',
+          title: 'v4.2 Reseller Builder & Instant UPI Live',
+          body: 'Telegram Bot Builder and Website Builder are now unlocked for all verified resellers. Zero commission on deposits above ₹2,000.',
+          date: 'Dec 30, 2026',
+          unread: true,
+        },
+      ],
+      builderConfig: {
+        botName: 'ResellerKeyBot',
+        currency: 'INR (₹)',
+        welcomeMsg: 'Welcome! Choose a key package below to buy instantly.',
+        siteTitle: 'NeonKeys Store',
+        accentColor: '#7c5cff',
+      },
+    };
+
+    let state = loadState();
+    let pendingOrder = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION SCHEMA
+    // =========================================================================
+    const NAV_GROUPS = [
+      {
+        title: null,
+        items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'home', subtitle: 'Overview of wallet balance, sales & quick actions' },
+        ],
+      },
+      {
+        title: 'MANAGEMENT',
+        items: [
+          { id: 'deposit', label: 'Deposit', icon: 'wallet', subtitle: 'Add funds via UPI, QR, or crypto wallet' },
+          { id: 'buy-keys', label: 'Buy Keys', icon: 'cart', subtitle: 'Select a product tier and purchase instant reseller keys' },
+          { id: 'my-resellers', label: 'My Resellers', icon: 'users', subtitle: 'Manage sub-resellers, credits & permissions' },
+          { id: 'my-keys', label: 'My 
